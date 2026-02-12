@@ -1,0 +1,200 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Artin Translate</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f9f9f9;
+        }
+        h1 {
+            text-align: center;
+            color: #4285f4;
+        }
+        .container {
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        .box {
+            width: 45%;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 10px;
+            background-color: white;
+        }
+        select {
+            width: 100%;
+            margin-bottom: 10px;
+            padding: 5px;
+            font-size: 16px;
+        }
+        textarea {
+            width: 100%;
+            height: 200px;
+            border: none;
+            resize: none;
+            font-size: 16px;
+            outline: none;
+        }
+        #swapBtn {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            margin: 30px 10px 0;
+        }
+        #translateBtn {
+            display: block;
+            margin: 20px auto;
+            padding: 10px 20px;
+            background-color: #4285f4;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        #translateBtn:hover {
+            background-color: #357ae8;
+        }
+    </style>
+</head>
+<body>
+    <h1>Artin Translate</h1>
+    <div class="container">
+        <div class="box">
+            <select id="sourceLang"></select>
+            <textarea id="input" placeholder="Enter text..."></textarea>
+        </div>
+        <button id="swapBtn">↔</button>
+        <div class="box">
+            <select id="targetLang"></select>
+            <textarea id="output" placeholder="Translation will appear here..." readonly></textarea>
+        </div>
+    </div>
+    <button id="translateBtn">Translate</button>
+
+    <script>
+        const languages = [
+            { code: 'en', name: 'English' },
+            { code: 'fa', name: 'Persian (Farsi)' },
+            { code: 'es', name: 'Spanish' },
+            { code: 'de', name: 'German' },
+            { code: 'ru', name: 'Russian' },
+            { code: 'ar', name: 'Arabic' },
+            { code: 'fr', name: 'French' },
+            { code: 'it', name: 'Italian' },
+            { code: 'tr', name: 'Turkish' },
+            { code: 'zh-CN', name: 'Chinese (Simplified)' },
+            { code: 'ja', name: 'Japanese' },
+            { code: 'hi', name: 'Hindi' },
+            { code: 'pt', name: 'Portuguese' }
+        ];
+
+        const rtlLangs = ['fa', 'ar'];
+
+        let sourceLang = 'fa';
+        let targetLang = 'en';
+
+        const input = document.getElementById('input');
+        const output = document.getElementById('output');
+        const sourceSelect = document.getElementById('sourceLang');
+        const targetSelect = document.getElementById('targetLang');
+        const swapBtn = document.getElementById('swapBtn');
+        const translateBtn = document.getElementById('translateBtn');
+
+        function populateSelect(select) {
+            languages.forEach(lang => {
+                const option = document.createElement('option');
+                option.value = lang.code;
+                option.textContent = lang.name;
+                select.appendChild(option);
+            });
+        }
+
+        function getLangName(code) {
+            const lang = languages.find(l => l.code === code);
+            return lang ? lang.name : '';
+        }
+
+        function updatePlaceholdersAndDirections() {
+            input.placeholder = `Enter text in ${getLangName(sourceLang)}...`;
+            output.placeholder = 'Translation will appear here...';
+            input.dir = rtlLangs.includes(sourceLang) ? 'rtl' : 'ltr';
+            output.dir = rtlLangs.includes(targetLang) ? 'rtl' : 'ltr';
+        }
+
+        populateSelect(sourceSelect);
+        populateSelect(targetSelect);
+
+        sourceSelect.value = sourceLang;
+        targetSelect.value = targetLang;
+        updatePlaceholdersAndDirections();
+
+        sourceSelect.addEventListener('change', function() {
+            sourceLang = this.value;
+            updatePlaceholdersAndDirections();
+        });
+
+        targetSelect.addEventListener('change', function() {
+            targetLang = this.value;
+            updatePlaceholdersAndDirections();
+        });
+
+        swapBtn.addEventListener('click', function() {
+            const tempLang = sourceLang;
+            sourceLang = targetLang;
+            targetLang = tempLang;
+
+            sourceSelect.value = sourceLang;
+            targetSelect.value = targetLang;
+
+            const tempText = input.value;
+            input.value = output.value;
+            output.value = '';
+
+            updatePlaceholdersAndDirections();
+        });
+
+        translateBtn.addEventListener('click', async function() {
+            const inputText = input.value.trim();
+            if (!inputText) {
+                alert('Please enter some text to translate.');
+                return;
+            }
+
+            if (sourceLang === targetLang) {
+                output.value = inputText;
+                return;
+            }
+
+            const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${sourceLang}&tl=${targetLang}&dt=t&q=${encodeURIComponent(inputText)}`;
+
+            try {
+                const response = await fetch(url);
+                const data = await response.json();
+                let translatedText = '';
+                if (data && data[0]) {
+                    for (let i = 0; i < data[0].length; i++) {
+                        if (data[0][i][0]) {
+                            translatedText += data[0][i][0];
+                        }
+                    }
+                }
+                output.value = translatedText;
+            } catch (error) {
+                console.error('Translation error:', error);
+                alert('An error occurred during translation. Please try again.');
+            }
+        });
+    </script>
+</body>
+</html>
+```
